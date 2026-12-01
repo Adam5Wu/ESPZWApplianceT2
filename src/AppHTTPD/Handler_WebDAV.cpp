@@ -7,13 +7,8 @@
 #include <initializer_list>
 #include <algorithm>
 #include <utility>
-#include <vector>
-#include <dirent.h>
-#include <errno.h>
 #include <string.h>
 #include <sys/stat.h>
-#include <sys/types.h>
-#include <unistd.h>
 
 #include <filesystem>
 #include <system_error>
@@ -355,207 +350,6 @@ inline esp_err_t _DAV_RELOC_FILE(const FS::path& src, const FS::path& dest,
   return httpd_resp_send(req, NULL, 0);
 }
 
-inline std::string _DAV_JOIN_PATH(const std::string& base, const char* name) {
-  std::string out;
-  out.reserve(base.length() + 1 + strlen(name));
-  out.assign(base);
-  if (out.empty() || out.back() != URI_PATH_DELIM) out.push_back(URI_PATH_DELIM);
-  out.append(name);
-  return out;
-}
-
-inline bool _DAV_COPY_FILE_RAW(const char* src, const char* dst, char* buf, size_t buf_sz,
-                               std::error_code& ec) {
-  FILE* fin = fopen(src, "rb");
-  if (!fin) {
-    ec.assign(errno, std::generic_category());
-    return false;
-  }
-  FILE* fout = fopen(dst, "wb");
-  if (!fout) {
-    ec.assign(errno, std::generic_category());
-    fclose(fin);
-    return false;
-  }
-  bool ok = true;
-  int err = 0;
-  while (size_t n = fread(buf, 1, buf_sz, fin)) {
-    if (fwrite(buf, 1, n, fout) != n) {
-      err = errno ? errno : EIO;
-      ok = false;
-      break;
-    }
-  }
-  if (ok && ferror(fin)) {
-    err = errno ? errno : EIO;
-    ok = false;
-  }
-  if (fclose(fout) != 0 && ok) {
-    err = errno ? errno : EIO;
-    ok = false;
-  }
-  fclose(fin);
-  if (!ok) {
-    ec.assign(err, std::generic_category());
-    return false;
-  }
-  ec.clear();
-  return true;
-}
-
-inline void _DAV_COPY_DIR(const FS::path& src, const FS::path& dest, std::error_code& ec) {
-  std::string copy_buf(1024, '\0');
-  struct DirPair {
-    std::string src;
-    std::string dest;
-  };
-  std::vector<DirPair> stack;
-  stack.push_back({src.native(), dest.native()});
-
-  while (!stack.empty()) {
-    DirPair cur = std::move(stack.back());
-    stack.pop_back();
-
-    struct stat st = {};
-    if (stat(cur.dest.c_str(), &st) != 0) {
-      if (errno != ENOENT) {
-        ec.assign(errno, std::generic_category());
-        return;
-      }
-      if (mkdir(cur.dest.c_str(), 0777) != 0) {
-        ec.assign(errno, std::generic_category());
-        return;
-      }
-    } else if (!S_ISDIR(st.st_mode)) {
-      ec = std::make_error_code(std::errc::not_a_directory);
-      return;
-    }
-
-    // Collect children before descending/copying so the directory handle closes first.
-    std::vector<std::pair<std::string, bool>> entries;
-    {
-      utils::AutoReleaseRes<DIR*> dir(opendir(cur.src.c_str()), [](DIR* d) {
-        if (d) closedir(d);
-      });
-      if (!*dir) {
-        ec.assign(errno, std::generic_category());
-        return;
-      }
-      errno = 0;
-      while (struct dirent* ent = readdir(*dir)) {
-        if (strcmp(ent->d_name, ".") == 0 || strcmp(ent->d_name, "..") == 0) continue;
-        std::string child = _DAV_JOIN_PATH(cur.src, ent->d_name);
-        struct stat est = {};
-        if (stat(child.c_str(), &est) != 0) {
-          ec.assign(errno, std::generic_category());
-          return;
-        }
-        entries.push_back({std::string(ent->d_name), S_ISDIR(est.st_mode)});
-        errno = 0;
-      }
-      if (errno != 0) {
-        ec.assign(errno, std::generic_category());
-        return;
-      }
-    }
-
-    for (const auto& [name, is_dir] : entries) {
-      std::string c_src = _DAV_JOIN_PATH(cur.src, name.c_str());
-      std::string c_dst = _DAV_JOIN_PATH(cur.dest, name.c_str());
-      if (is_dir) {
-        stack.push_back({std::move(c_src), std::move(c_dst)});
-      } else if (!_DAV_COPY_FILE_RAW(c_src.c_str(), c_dst.c_str(), &copy_buf[0],
-                                    copy_buf.size(), ec)) {
-        return;
-      }
-    }
-  }
-  ec.clear();
-}
-
-inline void _DAV_REMOVE_ALL(const FS::path& target, std::error_code& ec) {
-  struct Frame {
-    std::string path;
-    bool expanded;
-  };
-  struct stat st = {};
-  if (stat(target.c_str(), &st) != 0) {
-    if (errno == ENOENT) {
-      ec.clear();
-      return;
-    }
-    ec.assign(errno, std::generic_category());
-    return;
-  }
-  if (!S_ISDIR(st.st_mode)) {
-    if (unlink(target.c_str()) != 0 && errno != ENOENT) {
-      ec.assign(errno, std::generic_category());
-      return;
-    }
-    ec.clear();
-    return;
-  }
-
-  std::vector<Frame> stack;
-  stack.push_back({target.native(), false});
-
-  while (!stack.empty()) {
-    if (stack.back().expanded) {
-      std::string dir_path = std::move(stack.back().path);
-      stack.pop_back();
-      if (rmdir(dir_path.c_str()) != 0 && errno != ENOENT) {
-        ec.assign(errno, std::generic_category());
-        return;
-      }
-      continue;
-    }
-
-    stack.back().expanded = true;
-    std::string cur_dir = stack.back().path;
-    std::vector<std::pair<std::string, bool>> children;
-    {
-      utils::AutoReleaseRes<DIR*> dir(opendir(cur_dir.c_str()), [](DIR* d) {
-        if (d) closedir(d);
-      });
-      if (!*dir) {
-        if (errno == ENOENT) continue;
-        ec.assign(errno, std::generic_category());
-        return;
-      }
-      errno = 0;
-      while (struct dirent* ent = readdir(*dir)) {
-        if (strcmp(ent->d_name, ".") == 0 || strcmp(ent->d_name, "..") == 0) continue;
-        std::string child = _DAV_JOIN_PATH(cur_dir, ent->d_name);
-        struct stat cst = {};
-        if (stat(child.c_str(), &cst) != 0) {
-          if (errno == ENOENT) {
-            errno = 0;
-            continue;
-          }
-          ec.assign(errno, std::generic_category());
-          return;
-        }
-        children.push_back({std::move(child), S_ISDIR(cst.st_mode)});
-        errno = 0;
-      }
-      if (errno != 0) {
-        ec.assign(errno, std::generic_category());
-        return;
-      }
-    }
-
-    for (auto& [child_path, is_dir] : children) {
-      if (is_dir) {
-        stack.push_back({std::move(child_path), false});
-      } else if (unlink(child_path.c_str()) != 0 && errno != ENOENT) {
-        ec.assign(errno, std::generic_category());
-        return;
-      }
-    }
-  }
-  ec.clear();
-}
-
 inline esp_err_t _DAV_RELOC_DIR(const FS::path& src, const FS::path& dest,
                                 const PValue<bool>& overwrite, const PValue<int8_t>& depth,
                                 bool duplicate, httpd_req_t* req) {
@@ -585,7 +379,7 @@ inline esp_err_t _DAV_RELOC_DIR(const FS::path& src, const FS::path& dest,
         need_remove = !dest_empty;
       }
       if (need_remove) {
-        if (_DAV_REMOVE_ALL(dest, ec), ec.value() != 0) {
+        if (FS::remove_all(dest, ec), ec.value() != 0) {
           return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, ec.message().c_str());
         }
       }
@@ -606,7 +400,8 @@ inline esp_err_t _DAV_RELOC_DIR(const FS::path& src, const FS::path& dest,
     // Just need to create the destination directory
     // This can only happen when duplicate is true.
     if (dest_exists) {
-      return httpd_resp_set_status(req, HTTPD_204);
+      ESP_RETURN_ON_ERROR(httpd_resp_set_status(req, HTTPD_204));
+      return httpd_resp_send(req, NULL, 0);
     }
     ec.clear();
     if (FS::create_directory(dest, ec), ec.value() != 0) {
@@ -620,7 +415,7 @@ inline esp_err_t _DAV_RELOC_DIR(const FS::path& src, const FS::path& dest,
   // Perform dir copy or move
   ec.clear();
   if (duplicate) {
-    _DAV_COPY_DIR(src, dest, ec);
+    FS::copy(src, dest, copy_options::recursive | copy_options::overwrite_existing, ec);
   } else {
     FS::rename(src, dest, ec);
   }
@@ -778,7 +573,7 @@ inline esp_err_t _DAV_DELETE_DIR(const FS::path& src, PValue<int8_t> depth, http
     return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid depth for delete dir");
   }
   std::error_code ec;
-  if (_DAV_REMOVE_ALL(src, ec), ec.value() != 0) {
+  if (FS::remove_all(src, ec), ec.value() != 0) {
     return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, ec.message().c_str());
   }
   ESP_RETURN_ON_ERROR(httpd_resp_set_status(req, HTTPD_204));
