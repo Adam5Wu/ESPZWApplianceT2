@@ -33,7 +33,7 @@ inline constexpr char TAG[] = "Storage";
 
 inline void _fs_log(const char *mount, size_t total, size_t free) {
   size_t pmr = (free * 10000ULL + total / 2) / total;
-  ESP_LOGI(TAG, "%-10s %4dKB (%d.%02d%% free)", mount, total / 1024, pmr / 100, pmr % 100);
+  ESP_LOGI(TAG, "%-10s %4zuKB (%zu.%02zu%% free)", mount, total / 1024, pmr / 100, pmr % 100);
 }
 
 esp_err_t _fs_mount(const char *mount, const char *part_label, bool auto_format, bool read_only,

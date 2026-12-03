@@ -1,5 +1,6 @@
 #include "Module.hpp"
 
+#include <cstdlib>
 #include <inttypes.h>
 #include <string.h>
 
@@ -168,8 +169,11 @@ std::string serving_ntp_server;
 
 void _sntp_sync_event(struct timeval* tv, int64_t delta) {
   std::string time_str = _print_time(*tv);
-  ESP_LOGI(TAG, "SNTP time: %s (delta %" PRId32 ".%03d sec)", time_str.c_str(),
-           static_cast<int32_t>(delta / 1000000), abs(static_cast<int>(delta % 1000000)) / 1000);
+  const char* sign = (delta < 0) ? "-" : "";
+  uint64_t abs_delta =
+      (delta < 0) ? (0ULL - static_cast<uint64_t>(delta)) : static_cast<uint64_t>(delta);
+  ESP_LOGI(TAG, "SNTP time: %s (delta %s%" PRIu64 ".%03" PRIu64 " sec)", time_str.c_str(), sign,
+           abs_delta / 1000000ULL, (abs_delta % 1000000ULL) / 1000ULL);
   eventmgr::system_states_set(ZW_SYSTEM_STATE_TIME_NTP_TRACKING);
   eventmgr::system_event_post(ZW_SYSTEM_EVENT_TIME_NTP_TRACKING);
 }
@@ -204,9 +208,9 @@ void _time_task(TimerHandle_t) {
       adjust_boot_time(&delta);
       soc_restore_local_irq(flag);
     }
-    int32_t delta_ms = delta / 1000;
-    ESP_LOGD(TAG, "Delta = %" PRId32 "ms", delta_ms);
-    eventmgr::system_states_set(ZW_SYSTEM_STATE_TIME_ALIGNED, delta_ms < 1000);
+    int64_t delta_ms = delta / 1000;
+    ESP_LOGD(TAG, "Delta = %" PRId64 "ms", delta_ms);
+    eventmgr::system_states_set(ZW_SYSTEM_STATE_TIME_ALIGNED, std::abs(delta_ms) < 1000);
   }
 
 #ifdef ZW_APPLIANCE_COMPONENT_TIME_RTC_TRACKING

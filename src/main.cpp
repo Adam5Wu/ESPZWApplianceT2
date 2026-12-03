@@ -71,7 +71,7 @@ void _greeting(void) {
              chip_info.cores > 1 ? "s" : "", CONFIG_ESP8266_DEFAULT_CPU_FREQ_MHZ);
 
     ESP_LOGI(TAG, "Silicon revision: %d", chip_info.revision);
-    ESP_LOGI(TAG, "%s flash: %uKB",
+    ESP_LOGI(TAG, "%s flash: %zuKB",
              (chip_info.features & CHIP_FEATURE_EMB_FLASH) ? "Embedded" : "External",
              spi_flash_get_chip_size() / 1024);
   }

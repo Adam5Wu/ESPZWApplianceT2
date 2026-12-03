@@ -149,9 +149,8 @@ esp_err_t rtcmem_finalize_layout(void) {
 
   xSemaphoreTake(rtcmem_lock_, portMAX_DELAY);
   if (_rtcmem_integrity_check()) {
-    ESP_LOGI(TAG, "Integrity check passed (%" PRIu32 " allocs, %u B, salt 0x%08" PRIx32 ")",
-             rtc_alloc_count_, static_cast<unsigned>(rtc_alloc_top_ - RTC_USER_BASE),
-             rtc_schema_salt_);
+    ESP_LOGI(TAG, "Integrity check passed (%" PRIu32 " allocs, %zu B, salt 0x%08" PRIx32 ")",
+             rtc_alloc_count_, rtc_alloc_top_ - RTC_USER_BASE, rtc_schema_salt_);
     ESP_LOGD(TAG, "Dump of RTC memory (%d bytes):", RTC_USER_SIZE);
     ESP_LOG_BUFFER_HEXDUMP(TAG, (void *)RTC_USER_BASE, RTC_USER_SIZE, ESP_LOG_DEBUG);
   } else {
