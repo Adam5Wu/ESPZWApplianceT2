@@ -100,7 +100,7 @@ esp_err_t _COMMON_FS_HEADERS(const struct stat& st, httpd_req_t* req, utils::Dat
   ESP_RETURN_ON_ERROR(vcache.AllocAndPrep(20, [&](utils::DataBuf& buf) {
     return httpd_resp_set_hdr(
         req, DAV_HEADER_ETAG,
-        buf.PrintTo("%06lX:%08" PRIX32, st.st_size & 0xffffffUL, static_cast<uint32_t>(st.st_mtime)));
+        buf.PrintTo("%06lX:%08" PRIX32, st.st_size & 0xffffffUL, etag_mtime_tag(st.st_mtime)));
   }));
   return ESP_OK;
 }
@@ -467,7 +467,7 @@ inline esp_err_t _DAV_SEND_FILE(const FS::path& src, httpd_req_t* req, bool cont
     ZW_BREAK_ON_ERROR_SIMPLE(httpd_resp_send_chunk(req, buf, read_len));
     size -= read_len;
   }
-  if (size) ESP_LOGW(TAG, "File read short by %d bytes", size);
+  if (size) ESP_LOGW(TAG, "File read short by %zu bytes", size);
   return httpd_resp_send_chunk(req, NULL, 0);
 }
 
@@ -628,7 +628,7 @@ esp_err_t _DAV_RECV_FILE(const FS::path& dest, httpd_req_t* req) {
     }
   }
   if (len_to_read) {
-    ESP_LOGW(TAG, "Receive short by %d bytes", len_to_read);
+    ESP_LOGW(TAG, "Receive short by %zu bytes", len_to_read);
     return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Not all data received");
   }
   if (dest_exists) {
@@ -662,7 +662,7 @@ inline const char* _DAV_ITEM_PROP(utils::DataBuf& buf, const char* src, const st
   strftime(time_buf, 32, HTTP_DATE_TMPL, gmtime_r(&st.st_mtime, &lt));
 
   utils::DataBuf etag_buf(16);
-  etag_buf.PrintTo("%06lX:%08" PRIX32, st.st_size & 0xffffffUL, static_cast<uint32_t>(st.st_mtime));
+  etag_buf.PrintTo("%06lX:%08" PRIX32, st.st_size & 0xffffffUL, etag_mtime_tag(st.st_mtime));
 
   if (S_ISREG(st.st_mode)) {
     return buf.PrintTo(_DAV_XML_RESP_FILE_PROP_TMPL, (char*)href_buf.data(), HTTP_MIME_BINARY,

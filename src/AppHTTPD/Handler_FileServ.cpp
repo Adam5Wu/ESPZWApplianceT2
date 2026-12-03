@@ -174,7 +174,7 @@ esp_err_t _handler_fileserv(httpd_req_t* req) {
   }
   utils::DataBuf etag_buf(16);
   const char* etag =
-      etag_buf.PrintTo("%06lX:%08" PRIX32, st.st_size & 0xffffffUL, static_cast<uint32_t>(st.st_mtime));
+      etag_buf.PrintTo("%06lX:%08" PRIX32, st.st_size & 0xffffffUL, etag_mtime_tag(st.st_mtime));
 
   do {
     std::string check_etag(httpd_req_get_hdr_value_len(req, HTTP_HEADER_IF_NONE_MATCH), '\0');

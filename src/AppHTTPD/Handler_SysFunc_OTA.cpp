@@ -140,7 +140,7 @@ esp_err_t _ota_data(httpd_req_t* req) {
       if (esp_ota_write(ota_handle, &ota_data.front(), recv_len) == ESP_OK) continue;
     }
     if (ota_data_len > 0) {
-      ESP_LOGW(TAG, "Post receive short by %d", ota_data_len);
+      ESP_LOGW(TAG, "Post receive short by %zu", ota_data_len);
     }
   }
 
