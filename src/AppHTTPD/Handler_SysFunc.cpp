@@ -205,7 +205,7 @@ inline constexpr char HTTP_MIME_BINARY[] = "application/octet-stream";
 inline constexpr char HTTP_HEADER_CONTENT_LENGTH[] = "Content-Length";
 inline constexpr char HTTP_HEADER_CONTENT_DISPOSITION[] = "Content-Disposition";
 inline constexpr char HTTP_HEADER_CONTENT_DISPOSITION_VALUE_TMPL[] =
-    "attachment; filename=\"" _ZW_APPLIANCE_NAME "_%" PRIu32 ".littlefs\"";
+    "attachment; filename=\"" _ZW_APPLIANCE_NAME "_%" PRId64 ".littlefs\"";
 
 inline constexpr char HTTPD_409[] = "409 Conflict";
 
@@ -237,7 +237,7 @@ esp_err_t _storage_dump(httpd_req_t* req, const std::string& type) {
   }
 
   char size_buf[12];
-  snprintf(size_buf, sizeof(size_buf), "%u", accessor->sectors() * SPI_FLASH_SEC_SIZE);
+  snprintf(size_buf, sizeof(size_buf), "%zu", accessor->sectors() * SPI_FLASH_SEC_SIZE);
   ESP_RETURN_ON_ERROR(httpd_resp_set_hdr(req, HTTP_HEADER_CONTENT_LENGTH, size_buf));
   ESP_RETURN_ON_ERROR(httpd_resp_set_type(req, HTTP_MIME_BINARY));
 
@@ -247,7 +247,7 @@ esp_err_t _storage_dump(httpd_req_t* req, const std::string& type) {
   ESP_RETURN_ON_ERROR(
       httpd_resp_set_hdr(req, HTTP_HEADER_CONTENT_DISPOSITION,
                          filename.PrintTo(HTTP_HEADER_CONTENT_DISPOSITION_VALUE_TMPL,
-                                          static_cast<uint32_t>(tv.tv_sec))));
+                                          static_cast<int64_t>(tv.tv_sec))));
 
   utils::DataBuf data(SPI_FLASH_SEC_SIZE);
   for (size_t idx = 0; idx < accessor->sectors(); idx++) {
@@ -287,7 +287,7 @@ esp_err_t _storage_restore(httpd_req_t* req, const std::string& type) {
       int recv_len =
           httpd_req_recv(req, (char*)&ota_data.front() + read_pos, SPI_FLASH_SEC_SIZE - read_pos);
       if (recv_len <= 0) {
-        ESP_LOGW(TAG, "Data partition read short by %d (+%d sectors)",
+        ESP_LOGW(TAG, "Data partition read short by %d (+%zu sectors)",
                  SPI_FLASH_SEC_SIZE - read_pos, accessor->sectors() - idx - 1);
         return ESP_FAIL;
       }
@@ -406,13 +406,13 @@ bool sysfunc_heap(const char* feature, httpd_req_t* req) {
   size_t min_free_8bit = heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT);
   ESP_LOGI("PROBE",
            "[FOOTPRINT] state=%s free=%" PRIu32 " min_free=%" PRIu32
-           " free_32bit=%u free_8bit=%u min_free_8bit=%u",
+           " free_32bit=%zu free_8bit=%zu min_free_8bit=%zu",
            state.c_str(), free_heap, min_free, free_32bit, free_8bit, min_free_8bit);
 
   char resp[224];
   snprintf(resp, sizeof(resp),
            "{\"state\":\"%s\",\"free_heap\":%" PRIu32 ",\"min_free_heap\":%" PRIu32
-           ",\"free_32bit\":%u,\"free_8bit\":%u,\"min_free_8bit\":%u}",
+           ",\"free_32bit\":%zu,\"free_8bit\":%zu,\"min_free_8bit\":%zu}",
            state.c_str(), free_heap, min_free, free_32bit, free_8bit, min_free_8bit);
   httpd_resp_set_type(req, HTTPD_TYPE_JSON);
   httpd_resp_send(req, resp, HTTPD_RESP_USE_STRLEN);
