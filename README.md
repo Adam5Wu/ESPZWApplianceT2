@@ -73,3 +73,7 @@ If you need a pointer of where to start:
 ## Syncing Upstream Template Updates
 
 See [TEMPLATE_SYNC.md](TEMPLATE_SYNC.md) for how derived projects track `ESPZWApplianceT2` releases, pull mid-cycle previews on `dev`, and cut clean two-PR releases on `main`.
+
+## Regression Checks
+
+See [tests/README.md](tests/README.md) for the standalone Python 3 HTTP and hardware-in-the-loop (HIL) regression suite (`tests/feature_checks.py`).
