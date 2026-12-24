@@ -17,7 +17,7 @@ function addTab(menu_tabs, entry) {
 }
 
 function tabMessage(evt) {
-  const payload = JSON.parse(evt.data);
+  const payload = JSON.parse(evt.originalEvent.data);
 
   if ('reboot' in payload) {
     console.log("Reboot signaled, renewing inactive tabs...");
@@ -26,6 +26,15 @@ function tabMessage(evt) {
       const tab_frame = $(elem);
       tab_frame.attr('src', tab_frame.attr('src'));
     });
+  }
+}
+
+function hash_change(evt) {
+  const hash = window.location.hash;
+  if (hash) {
+    const menu_tabs = $("#config-tabs");
+    menu_tabs.tabs('option', 'active',
+      menu_tabs.find('a[href="' + hash + '"]').parent().index());
   }
 }
 
@@ -39,11 +48,7 @@ $(function () {
     }
   });
 
-  const hash = window.location.hash;
-  if (hash) {
-    menu_tabs.tabs('option', 'active',
-      menu_tabs.find('a[href="' + hash + '"]').parent().index());
-  }
-
-  window.onmessage = tabMessage;
+  $(window).on('hashchange', hash_change);
+  $(window).on('message', tabMessage);
+  hash_change();
 });
