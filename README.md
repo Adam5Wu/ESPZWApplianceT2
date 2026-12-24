@@ -69,3 +69,7 @@ If you need a pointer of where to start:
     - Refer to other `App*` modules for code patterns / examples.
 - Install your modules(s) into `main.cpp`:
   - Place their `init()` calls before the `// Initialization is now complete...`;
+
+## Syncing Upstream Template Updates
+
+See [TEMPLATE_SYNC.md](TEMPLATE_SYNC.md) for how derived projects track `ESPZWApplianceT2` releases, pull mid-cycle previews on `dev`, and cut clean two-PR releases on `main`.
