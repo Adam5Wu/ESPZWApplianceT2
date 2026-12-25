@@ -14,6 +14,8 @@
 
 #include "lwip/inet.h"
 
+#include <iterator>
+
 #include "ZWUtils.hpp"
 #include "ZWAppConfig.h"
 #include "ZWAppUtils.hpp"
@@ -55,7 +57,7 @@ std::string _print_time(const timeval& tv) {
     return "(failed to convert)";
   }
   char time_str[30];
-  if (strftime(time_str, 30, "%F %T %Z", &*time_tm) == 0) {
+  if (strftime(time_str, std::size(time_str), "%F %T %Z", &*time_tm) == 0) {
     return "(failed to format)";
   }
   return time_str;

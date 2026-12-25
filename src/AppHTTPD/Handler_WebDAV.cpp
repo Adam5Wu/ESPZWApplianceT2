@@ -1,6 +1,7 @@
 #include "Handler_WebDAV.hpp"
 
 #include <inttypes.h>
+#include <iterator>
 #include <string>
 #include <optional>
 #include <functional>
@@ -94,7 +95,7 @@ esp_err_t _COMMON_FS_HEADERS(const struct stat& st, httpd_req_t* req, utils::Dat
   ESP_RETURN_ON_ERROR(vcache.AllocAndPrep(32, [&](utils::DataBuf& buf) {
     struct tm lt;
     // All HTTP date/time stamps MUST be represented in Greenwich Mean Time (GMT), without exception.
-    strftime((char*)&buf.front(), 32, HTTP_DATE_TMPL, gmtime_r(&st.st_mtime, &lt));
+    strftime((char*)&buf.front(), buf.size(), HTTP_DATE_TMPL, gmtime_r(&st.st_mtime, &lt));
     return httpd_resp_set_hdr(req, DAV_HEADER_LAST_MODIFIED, (char*)&buf.front());
   }));
   ESP_RETURN_ON_ERROR(vcache.AllocAndPrep(20, [&](utils::DataBuf& buf) {
@@ -463,7 +464,7 @@ inline esp_err_t _DAV_SEND_FILE(const FS::path& src, httpd_req_t* req, bool cont
   ESP_LOGD(TAG, "Sending %ld bytes...", st.st_size);
   size_t size = st.st_size;
   char buf[1024];
-  while (size_t read_len = fread(buf, 1, sizeof(buf), *file)) {
+  while (size_t read_len = fread(buf, 1, std::size(buf), *file)) {
     ZW_BREAK_ON_ERROR_SIMPLE(httpd_resp_send_chunk(req, buf, read_len));
     size -= read_len;
   }
@@ -481,11 +482,11 @@ inline constexpr char _DAV_DIR_HTML_RESP_BODY_POSTAMBLE[] = "</pre></body></html
 #define DAV_PRINT_DATE_TMPL "%F %T %Z"
 
 inline const char* _DAV_DIR_ITEM(utils::DataBuf& buf, const char* src, const struct stat& st) {
-  char size_buf[10];
+  char size_buf[12];
   if (S_ISREG(st.st_mode)) {
-    snprintf(size_buf, 10, "%ld", st.st_size);
+    snprintf(size_buf, std::size(size_buf), "%ld", st.st_size);
   } else if (S_ISDIR(st.st_mode)) {
-    strlcpy(size_buf, "(Folder)", 10);
+    strlcpy(size_buf, "(Folder)", std::size(size_buf));
   } else {
     ESP_LOGD(TAG, "Ignoring unsupported data '%s'", src);
     return nullptr;
@@ -493,7 +494,7 @@ inline const char* _DAV_DIR_ITEM(utils::DataBuf& buf, const char* src, const str
 
   char time_buf[25];
   struct tm lt;
-  strftime(time_buf, 25, DAV_PRINT_DATE_TMPL, gmtime_r(&st.st_mtime, &lt));
+  strftime(time_buf, std::size(time_buf), DAV_PRINT_DATE_TMPL, gmtime_r(&st.st_mtime, &lt));
 
   return buf.PrintTo(DAV_DIR_LIST_TMPL, src, src, size_buf, time_buf);
 }
@@ -619,7 +620,7 @@ esp_err_t _DAV_RECV_FILE(const FS::path& dest, httpd_req_t* req) {
     }
     char buf[1024];
     while (len_to_read) {
-      int read_len = std::min(len_to_read, (size_t)sizeof(buf));
+      int read_len = std::min(len_to_read, std::size(buf));
       ZW_BREAK_ON_ERROR((read_len = httpd_req_recv(req, buf, read_len)) > 0 ? ESP_OK : ESP_FAIL, {},
                         ESP_LOGW(TAG, "Content receive error: %d", read_len));
       ZW_BREAK_ON_ERROR(fwrite(buf, 1, read_len, *file) == read_len ? ESP_OK : ESP_FAIL, {},
@@ -659,7 +660,7 @@ inline const char* _DAV_ITEM_PROP(utils::DataBuf& buf, const char* src, const st
 
   char time_buf[32];
   struct tm lt;
-  strftime(time_buf, 32, HTTP_DATE_TMPL, gmtime_r(&st.st_mtime, &lt));
+  strftime(time_buf, std::size(time_buf), HTTP_DATE_TMPL, gmtime_r(&st.st_mtime, &lt));
 
   utils::DataBuf etag_buf(16);
   etag_buf.PrintTo("%06lX:%08" PRIX32, st.st_size & 0xffffffUL, etag_mtime_tag(st.st_mtime));
