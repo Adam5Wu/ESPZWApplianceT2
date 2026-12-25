@@ -2,6 +2,7 @@
 
 #include <cstdlib>
 #include <inttypes.h>
+#include <iterator>
 #include <string.h>
 
 #include "esp_err.h"
@@ -13,8 +14,6 @@
 #include "freertos/event_groups.h"
 
 #include "lwip/inet.h"
-
-#include <iterator>
 
 #include "ZWUtils.hpp"
 #include "ZWAppConfig.h"
