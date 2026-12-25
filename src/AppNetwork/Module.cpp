@@ -1,17 +1,17 @@
 #include "Module.hpp"
 
 #include <inttypes.h>
+
 #include <iterator>
 #include <string>
 
 #include "esp_err.h"
-#include "esp_log.h"
-#include "esp_system.h"
-#include "esp_netif.h"
 #include "esp_event.h"
+#include "esp_log.h"
+#include "esp_netif.h"
+#include "esp_system.h"
 #include "esp_timer.h"
 #include "esp_wifi.h"
-
 #include "wifi_provisioning/manager.h"
 #include "wifi_provisioning/scheme_softap.h"
 
@@ -23,13 +23,13 @@
 #include "ZWAppConfig.h"
 #include "ZWAppUtils.hpp"
 
-#include "Interface.hpp"
-#include "Interface_Private.hpp"
-#include "CaptiveDNS.hpp"
-
 #include "AppConfig/Interface.hpp"
 #include "AppEventMgr/Interface.hpp"
 #include "AppHTTPD/Interface.hpp"
+
+#include "Interface.hpp"
+#include "Interface_Private.hpp"
+#include "CaptiveDNS.hpp"
 
 #define HTTPD_STARTUP_TIMEOUT (3 * CONFIG_FREERTOS_HZ)  // 3 sec
 

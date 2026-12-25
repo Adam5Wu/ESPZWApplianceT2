@@ -9,9 +9,9 @@
 #include "esp_heap_caps.h"
 #endif
 
-#include "FreeRTOS.h"
-#include "freertos/timers.h"
+#include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "freertos/timers.h"
 
 #include "AppEventMgr/Interface.hpp"
 

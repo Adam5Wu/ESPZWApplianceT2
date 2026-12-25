@@ -1,18 +1,18 @@
 #include "Handler_SysFunc_OTA.hpp"
 
 #include <stdlib.h>
+
 #include <string>
 #include <vector>
 
 #include "esp_err.h"
+#include "esp_http_server.h"
+#include "esp_image_format.h"
 #include "esp_log.h"
+#include "esp_ota_ops.h"
 #include "esp_spi_flash.h"
 
 #include "lwip/sockets.h"
-
-#include "esp_http_server.h"
-#include "esp_image_format.h"
-#include "esp_ota_ops.h"
 
 #include "ZWUtils.hpp"
 #include "ZWAppConfig.h"

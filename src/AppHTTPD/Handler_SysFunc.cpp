@@ -1,21 +1,23 @@
 #include "Handler_SysFunc.hpp"
 
 #include <inttypes.h>
+
 #include <iterator>
 #include <string>
 #include <vector>
 
-#include "cJSON.h"
-
 #include "esp_err.h"
+#include "esp_http_server.h"
 #include "esp_log.h"
 #include "esp_ota_ops.h"
-#include "esp_system.h"
 #include "esp_spi_flash.h"
-#include "esp_http_server.h"
+#include "esp_system.h"
+
+#include "cJSON.h"
 
 #include "ZWUtils.hpp"
 #include "ZWAppConfig.h"
+#include "ZWAppUtils.hpp"
 
 #include "AppConfig/Interface.hpp"
 #include "AppEventMgr/Interface.hpp"
@@ -23,7 +25,6 @@
 #include "AppStorage/Interface.hpp"
 
 #include "Interface.hpp"
-#include "ZWAppUtils.hpp"
 
 #ifdef ZW_APPLIANCE_COMPONENT_WEB_SYSFUNC
 
