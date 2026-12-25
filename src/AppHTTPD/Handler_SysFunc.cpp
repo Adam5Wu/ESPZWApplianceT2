@@ -1,6 +1,7 @@
 #include "Handler_SysFunc.hpp"
 
 #include <inttypes.h>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -237,7 +238,7 @@ esp_err_t _storage_dump(httpd_req_t* req, const std::string& type) {
   }
 
   char size_buf[12];
-  snprintf(size_buf, sizeof(size_buf), "%zu", accessor->sectors() * SPI_FLASH_SEC_SIZE);
+  snprintf(size_buf, std::size(size_buf), "%zu", accessor->sectors() * SPI_FLASH_SEC_SIZE);
   ESP_RETURN_ON_ERROR(httpd_resp_set_hdr(req, HTTP_HEADER_CONTENT_LENGTH, size_buf));
   ESP_RETURN_ON_ERROR(httpd_resp_set_type(req, HTTP_MIME_BINARY));
 
@@ -410,7 +411,7 @@ bool sysfunc_heap(const char* feature, httpd_req_t* req) {
            state.c_str(), free_heap, min_free, free_32bit, free_8bit, min_free_8bit);
 
   char resp[224];
-  snprintf(resp, sizeof(resp),
+  snprintf(resp, std::size(resp),
            "{\"state\":\"%s\",\"free_heap\":%" PRIu32 ",\"min_free_heap\":%" PRIu32
            ",\"free_32bit\":%zu,\"free_8bit\":%zu,\"min_free_8bit\":%zu}",
            state.c_str(), free_heap, min_free, free_32bit, free_8bit, min_free_8bit);

@@ -1,6 +1,7 @@
 #include "Module.hpp"
 
 #include <inttypes.h>
+#include <iterator>
 #include <string>
 
 #include "esp_err.h"
@@ -53,7 +54,7 @@ std::string _get_sta_mac(void) {
     return "";
   }
   char mac_str[18];
-  snprintf(mac_str, sizeof(mac_str), "%02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1], mac[2],
+  snprintf(mac_str, std::size(mac_str), "%02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1], mac[2],
            mac[3], mac[4], mac[5]);
   return std::string(mac_str);
 }
@@ -64,11 +65,11 @@ const char* _chip_short_id(void) {
   if (chip_short_id_[0] == '\0') {
     uint8_t efuse_mac[6];
     if (esp_efuse_mac_get_default(&efuse_mac[0]) == ESP_OK) {
-      snprintf(chip_short_id_, sizeof(chip_short_id_), "%02x%02x%02x",
+      snprintf(chip_short_id_, std::size(chip_short_id_), "%02x%02x%02x",
                efuse_mac[0] ^ efuse_mac[3], efuse_mac[1] ^ efuse_mac[4],
                efuse_mac[2] ^ efuse_mac[5]);
     } else {
-      snprintf(chip_short_id_, sizeof(chip_short_id_), "%06" PRIx32, esp_random() & 0xffffff);
+      snprintf(chip_short_id_, std::size(chip_short_id_), "%06" PRIx32, esp_random() & 0xffffff);
       ESP_LOGD(TAG, "Fallback random short ID: %s", chip_short_id_);
     }
   }
@@ -195,15 +196,17 @@ esp_err_t _provision_do(const AppConfig::Wifi& config) {
   }
 
 prov_done:
-  std::string ssid(32, '\0');
-  std::string password(64, '\0');
+  std::string ssid;
+  std::string password;
   {
     wifi_config_t wifi_config;
     ESP_RETURN_ON_ERROR(esp_wifi_get_config(ESP_IF_WIFI_STA, &wifi_config));
 
-    strncpy(&ssid.front(), (const char*)&wifi_config.sta.ssid[0], 32);
+    ssid.assign(std::size(wifi_config.sta.ssid), '\0');
+    strncpy(&ssid.front(), (const char*)&wifi_config.sta.ssid[0], ssid.size());
     ssid.resize(strlen(ssid.c_str()));
-    strncpy(&password.front(), (const char*)&wifi_config.sta.password[0], 64);
+    password.assign(std::size(wifi_config.sta.password), '\0');
+    strncpy(&password.front(), (const char*)&wifi_config.sta.password[0], password.size());
     password.resize(strlen(password.c_str()));
   }
 
@@ -273,8 +276,9 @@ void _station_connect_event_handler(void* arg, esp_event_base_t event_base, int3
 esp_err_t _station_do_connect(const AppConfig::Wifi::Station& config) {
   ESP_LOGI(TAG, "Connecting to AP '%s'...", config.ssid.c_str());
   wifi_config_t wifi_config = {};
-  strlcpy((char*)wifi_config.sta.ssid, config.ssid.c_str(), 32);
-  strlcpy((char*)wifi_config.sta.password, config.password.c_str(), 64);
+  strlcpy((char*)wifi_config.sta.ssid, config.ssid.c_str(), std::size(wifi_config.sta.ssid));
+  strlcpy((char*)wifi_config.sta.password, config.password.c_str(),
+          std::size(wifi_config.sta.password));
 
   ESP_RETURN_ON_ERROR(esp_wifi_set_config(ESP_IF_WIFI_STA, &wifi_config));
   return esp_wifi_connect();
@@ -435,12 +439,12 @@ esp_err_t _wifi_connect(const AppConfig::Wifi& config) {
 
     wifi_config_t wifi_config = {};
     wifi_config.ap.max_connection = 5;
-    strncpy((char*)wifi_config.ap.ssid, states_.APName.c_str(), sizeof(wifi_config.ap.ssid));
+    strncpy((char*)wifi_config.ap.ssid, states_.APName.c_str(), std::size(wifi_config.ap.ssid));
     wifi_config.ap.ssid_len = states_.APName.length();
     if (!config.ap.password.empty()) {
       ESP_LOGD(TAG, "AP is password protected...");
       strlcpy((char*)wifi_config.ap.password, config.ap.password.c_str(),
-              sizeof(wifi_config.ap.password));
+              std::size(wifi_config.ap.password));
       wifi_config.ap.authmode = WIFI_AUTH_WPA_WPA2_PSK;
     }
     ESP_RETURN_ON_ERROR(esp_wifi_set_config(ESP_IF_WIFI_AP, &wifi_config));
