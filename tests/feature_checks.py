@@ -860,7 +860,7 @@ class TestOTAAndReboot(unittest.TestCase):
             self.assertIn(
                 "Integrity check passed",
                 log_text,
-                "Expected RTC memory integrity check to pass across warm reboot",
+                "Expected salted RTC memory integrity check to pass across warm reboot",
             )
 
     def test_web_ota_upload_and_slot_switch(self) -> None:

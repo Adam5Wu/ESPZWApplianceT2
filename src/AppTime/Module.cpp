@@ -288,16 +288,30 @@ esp_err_t _boot_settimezone(void) {
   return ESP_OK;
 }
 
+void _time_boot_event(int32_t event_id, void* event_data, void* handler_arg) {
+  (void)event_id;
+  (void)event_data;
+  (void)handler_arg;
+  if (_boot_rebase_time() != ESP_OK) {
+    eventmgr::SetSystemFailed();
+    return;
+  }
+  _log();
+  if (_init_time_task() != ESP_OK) {
+    eventmgr::SetSystemFailed();
+    return;
+  }
+}
+
 esp_err_t _init_time() {
 #ifdef ZW_APPLIANCE_COMPONENT_TIME_RTC_TRACKING
-  rtc_data_ = storage::rtcmem_alloc<BootRecord>();
+  rtc_data_ = ZW_RTCMEM_ALLOC(BootRecord, "time.boot");
   if (!rtc_data_) {
     ESP_LOGE(TAG, "Failed to allocate RTC memory...");
     return ESP_ERR_NO_MEM;
   }
 #endif
 
-  ESP_RETURN_ON_ERROR(_boot_rebase_time());
   ESP_RETURN_ON_ERROR(_boot_settimezone());
 
 // Initialize sub-system state
@@ -308,6 +322,9 @@ esp_err_t _init_time() {
 #ifdef ZW_APPLIANCE_COMPONENT_TIME_SMOOTH_LIMIT
   set_adjtime_correction_limit(ZW_APPLIANCE_COMPONENT_TIME_SMOOTH_LIMIT);
 #endif
+
+  ESP_RETURN_ON_ERROR(eventmgr::system_event_register_handler(
+      ZW_SYSTEM_EVENT_BOOT_COMPLETE, eventmgr::SystemEventHandlerWrapper<TAG, _time_boot_event>));
 
   return ESP_OK;
 }
@@ -374,7 +391,6 @@ esp_err_t RefreshConfig(void) {
 esp_err_t init(void) {
   ESP_LOGD(TAG, "Initializing...");
   ESP_RETURN_ON_ERROR(_init_time());
-  ESP_RETURN_ON_ERROR(_init_time_task());
   return ESP_OK;
 }
 
