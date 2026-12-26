@@ -2,8 +2,8 @@
 #ifndef APPHTTPD_INTERFACE_PRIVATE
 #define APPHTTPD_INTERFACE_PRIVATE
 
-#include <cstdint>
-#include <ctime>
+#include <stdint.h>
+#include <time.h>
 
 #include "AppConfig/Interface.hpp"
 

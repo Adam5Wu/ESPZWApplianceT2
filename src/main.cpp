@@ -1,14 +1,15 @@
 #include <inttypes.h>
 #include <stdio.h>
+
 #ifdef ZW_FOOTPRINT_PROBE
 #include <memory>
 #endif
 
 #include "esp_err.h"
+#include "esp_fast_boot.h"
 #include "esp_log.h"
 #include "esp_spi_flash.h"
 #include "esp_system.h"
-#include "esp_fast_boot.h"
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/event_groups.h"
@@ -17,12 +18,12 @@
 #include "ZWAppConfig.h"
 #include "ZWAppUtils.hpp"
 
-#include "AppStorage/Module.hpp"
 #include "AppConfig/Module.hpp"
 #include "AppEventMgr/Module.hpp"
-#include "AppNetwork/Module.hpp"
-#include "AppTime/Module.hpp"
 #include "AppHTTPD/Module.hpp"
+#include "AppNetwork/Module.hpp"
+#include "AppStorage/Module.hpp"
+#include "AppTime/Module.hpp"
 
 namespace zw::esp8266::app {
 namespace {

@@ -1,20 +1,20 @@
 #include "Module.hpp"
 
-#include <cstdlib>
 #include <inttypes.h>
 #include <string.h>
+
+#include <cstdlib>
+#include <iterator>
 
 #include "esp_err.h"
 #include "esp_log.h"
 #include "esp_system.h"
 
 #include "freertos/FreeRTOS.h"
-#include "freertos/timers.h"
 #include "freertos/event_groups.h"
+#include "freertos/timers.h"
 
 #include "lwip/inet.h"
-
-#include <iterator>
 
 #include "ZWUtils.hpp"
 #include "ZWAppConfig.h"
@@ -24,9 +24,10 @@
 #include "lwip/apps/sntp.h"
 #endif
 
-#include "AppStorage/Interface.hpp"
-#include "AppEventMgr/Interface.hpp"
 #include "AppConfig/Interface.hpp"
+#include "AppEventMgr/Interface.hpp"
+#include "AppStorage/Interface.hpp"
+
 #include "Interface.hpp"
 
 #define TIME_RTC_TRACKING_CYCLE 5  // 5 sec

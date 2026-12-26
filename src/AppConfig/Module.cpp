@@ -1,21 +1,23 @@
 #include "Module.hpp"
 
-#include <string>
-#include <memory>
-#include <vector>
-#include <optional>
-#include <unordered_map>
-#include <functional>
-
 #include <string.h>
 #include <sys/stat.h>
 
+#include <functional>
+#include <memory>
+#include <optional>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
 #include "esp_err.h"
 #include "esp_log.h"
+#include "tcpip_adapter.h"
+
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
+
 #include "lwip/ip_addr.h"
-#include "tcpip_adapter.h"
 
 #include "cJSON.h"
 

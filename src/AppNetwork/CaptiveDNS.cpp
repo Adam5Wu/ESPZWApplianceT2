@@ -4,22 +4,22 @@
 
 #include "esp_err.h"
 #include "esp_log.h"
-#include "esp_system.h"
 #include "esp_netif.h"
-
-#include "lwip/sockets.h"
-#include "lwip/err.h"
+#include "esp_system.h"
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
-#include "Interface_Private.hpp"
+#include "lwip/err.h"
+#include "lwip/sockets.h"
+
+#include "ZWUtils.hpp"
+#include "ZWAppConfig.h"
 
 #include "AppConfig/Interface.hpp"
 #include "AppEventMgr/Interface.hpp"
 
-#include "ZWUtils.hpp"
-#include "ZWAppConfig.h"
+#include "Interface_Private.hpp"
 
 #ifdef ZW_APPLIANCE_COMPONENT_NET_CAPTIVE_DNS
 

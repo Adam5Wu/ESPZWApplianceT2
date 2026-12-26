@@ -2,11 +2,11 @@
 #ifndef APPSTORAGE_INTERFACE
 #define APPSTORAGE_INTERFACE
 
-#include <memory>
-#include <type_traits>
-
 #include <stddef.h>
 #include <stdint.h>
+
+#include <memory>
+#include <type_traits>
 
 #include "esp_err.h"
 #include "esp_system.h"

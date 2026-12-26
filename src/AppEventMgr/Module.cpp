@@ -1,15 +1,15 @@
 #include "Module.hpp"
 
 #include "esp_err.h"
-#include "esp_log.h"
 #include "esp_event.h"
+#include "esp_log.h"
+
+#include "freertos/FreeRTOS.h"
+#include "freertos/event_groups.h"
 
 #include "ZWUtils.hpp"
 
 #include "Interface.hpp"
-
-#include "freertos/FreeRTOS.h"
-#include "freertos/event_groups.h"
 
 #define SYSTEM_EVENT_POST_TIMEOUT (1 * CONFIG_FREERTOS_HZ)  // 1 sec
 

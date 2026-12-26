@@ -3,11 +3,12 @@
 #define APPEVENTMGR_INTERFACE
 
 #include <inttypes.h>
+
 #include <string>
 
-#include "esp_system.h"
-#include "esp_log.h"
 #include "esp_event_base.h"
+#include "esp_log.h"
+#include "esp_system.h"
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/event_groups.h"
