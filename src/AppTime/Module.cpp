@@ -269,24 +269,23 @@ void _log(void) {
   ESP_LOGI(TAG, "Current time: %s", time_str.c_str());
 }
 
-esp_err_t _set_timezone(const std::string& tz) {
+esp_err_t _set_timezone(const std::string& tz, bool log = true) {
   ESP_LOGD(TAG, "Setting timezone data: %s", tz.c_str());
   if (setenv("TZ", tz.c_str(), 1) != 0) {
     ESP_LOGW(TAG, "Failed to set timezone data");
     return ESP_FAIL;
   }
   tzset();
-  _log();
+  if (log) _log();
   return ESP_OK;
 }
 
 esp_err_t _boot_settimezone(void) {
   auto config = config::get()->time;
   if (!config.timezone.empty()) {
-    ESP_RETURN_ON_ERROR(_set_timezone(config.timezone));
+    ESP_RETURN_ON_ERROR(_set_timezone(config.timezone, false));
   } else {
     ESP_LOGD(TAG, "Timezone is not configured");
-    _log();
   }
   return ESP_OK;
 }
