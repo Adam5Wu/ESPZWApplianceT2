@@ -74,9 +74,9 @@ esp_err_t RTCRawData::update(const void *in, size_t size) {
 }
 
 RTCRawData rtcmem_alloc(size_t size) {
-  // Access is 4-byte aligned, so we round up
-  size = (size + 3) / 4;
-  if (rtc_alloc_top_ + size > RTC_MEM_DIGEST_ADDR) {
+  // Access is 4-byte aligned, so round up to a 4-byte boundary.
+  size = (size + 3) & ~size_t(3);
+  if (size == 0 || rtc_alloc_top_ + size > RTC_MEM_DIGEST_ADDR) {
     return RTCRawData(nullptr, 0);
   }
   RTCRawData result((void *)rtc_alloc_top_, size);
@@ -87,7 +87,7 @@ RTCRawData rtcmem_alloc(size_t size) {
 esp_err_t rtcmem_init(void) {
   ESP_LOGI(TAG, "Total %d bytes, %d allocable", RTC_USER_SIZE, RTC_MEM_USER_SIZE);
   if (_rtcmem_integrity_check()) {
-    ESP_LOGD(TAG, "Integrity check passed!");
+    ESP_LOGI(TAG, "Integrity check passed!");
     ESP_LOGD(TAG, "Dump of RTC memory (%d bytes):", RTC_USER_SIZE);
     ESP_LOG_BUFFER_HEXDUMP(TAG, (void *)RTC_USER_BASE, RTC_USER_SIZE, ESP_LOG_DEBUG);
   } else {

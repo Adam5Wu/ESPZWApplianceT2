@@ -122,16 +122,23 @@ esp_err_t _rebase_time_from_config(void) {
 }
 
 esp_err_t _boot_rebase_time(void) {
+  static_assert(sizeof(time_t) == 4 || sizeof(time_t) == 8, "unexpected time_t size");
 #ifdef ZW_APPLIANCE_COMPONENT_TIME_RTC_TRACKING
-  if (rtc_data_->last_known.tv_sec) {
+  const struct timeval tv = rtc_data_->last_known;
+  const int64_t sec = static_cast<int64_t>(tv.tv_sec);
+  if (sec > 0 && sec < 4102444800LL /* 2100-01-01 */ && tv.tv_usec >= 0 &&
+      tv.tv_usec < 1000000) {
     ESP_LOGD(TAG, "Restoring time from RTC...");
     ESP_RETURN_ON_ERROR(_rebase_time_from_rtcmem());
-  } else
-#endif
-  {
-    ESP_LOGD(TAG, "RTC stored time not available, checking config...");
-    ESP_RETURN_ON_ERROR(_rebase_time_from_config());
+    return ESP_OK;
   }
+  if (tv.tv_sec != 0) {
+    ESP_LOGW(TAG, "RTC stored time out of range, ignoring");
+  } else {
+    ESP_LOGD(TAG, "RTC stored time not available, checking config...");
+  }
+#endif
+  ESP_RETURN_ON_ERROR(_rebase_time_from_config());
   return ESP_OK;
 }
 
